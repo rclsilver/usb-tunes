@@ -14,6 +14,8 @@ radios and hi-fi systems.
   [File System Access API](https://developer.mozilla.org/docs/Web/API/Window/showDirectoryPicker),
   so it needs **desktop Chrome or Edge** and a secure context (HTTPS or
   `localhost`). It also lists the MP3 files of the key and removes them.
+- Without a key, or in any other browser (phones included), each song can
+  still be downloaded as an MP3 into the Downloads folder.
 - Files are made for old players: MP3 CBR 192 kb/s, 44.1 kHz stereo,
   ID3v2.3 + ID3v1 tags in ASCII, no cover art, and short ASCII names such as
   `Edith Piaf - La Vie en rose.mp3`, written at the root of the key.

@@ -16,12 +16,25 @@ const MSG = {
   preparing: "Préparation… (cela peut prendre une minute)",
   copying: "Copie sur la clé…",
   done: "✔ Sur la clé",
+  downloaded: "✔ Téléchargé : la chanson est dans le dossier Téléchargements.",
 };
 
 let key = null;
+// downloadOnly is set when the visitor has no key (or a browser without key support).
+let downloadOnly = false;
 
 function show(section) {
-  for (const id of ["unsupported", "pick", "permission", "app"]) $(id).hidden = id !== section;
+  for (const id of ["pick", "permission", "app"]) $(id).hidden = id !== section;
+  $("app").classList.toggle("download-only", downloadOnly);
+  $("key-ready").hidden = downloadOnly;
+  $("key-none").hidden = !downloadOnly;
+  $("songs-section").hidden = downloadOnly;
+}
+
+function useWithoutKey() {
+  downloadOnly = true;
+  showKeyError("");
+  show("app");
 }
 
 function showKeyError(message) {
@@ -68,6 +81,7 @@ async function read(promise) {
 }
 
 async function refresh() {
+  if (downloadOnly) return show("app");
   const state = await keyState(key);
   if (state === "none") return show("pick");
   if (state === "needs-permission") return show("permission");
@@ -155,6 +169,40 @@ function setStatus(el, text, kind = "") {
   el.className = `result-status ${kind}`;
 }
 
+// fetchAudio asks the server for the MP3 of a video.
+async function fetchAudio(video) {
+  const res = await api("/api/audio", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: video.id }),
+  });
+  const name = decodeURIComponent(res.headers.get("X-File-Name") || `${video.id}.mp3`);
+  return { name, blob: await read(res.blob()) };
+}
+
+// download saves the MP3 through the browser, into the Downloads folder.
+async function download(video, button, status) {
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    setStatus(status, MSG.preparing);
+    const { name, blob } = await fetchAudio(video);
+    const url = URL.createObjectURL(blob);
+    const link = Object.assign(document.createElement("a"), { href: url, download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    // Give the browser time to start saving before releasing the data.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    setStatus(status, MSG.downloaded, "ok");
+  } catch (err) {
+    if (err instanceof Expired) return;
+    setStatus(status, err.message || MSG.server, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function addToKey(video, button, status) {
   // Disable at once: a double click must not start a second copy.
   if (button.disabled) return;
@@ -167,13 +215,7 @@ async function addToKey(video, button, status) {
       return;
     }
     setStatus(status, MSG.preparing);
-    const res = await api("/api/audio", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: video.id }),
-    });
-    const name = decodeURIComponent(res.headers.get("X-File-Name") || `${video.id}.mp3`);
-    const blob = await read(res.blob());
+    const { name, blob } = await fetchAudio(video);
     setStatus(status, MSG.copying);
     try {
       await writeToKey(key, name, blob);
@@ -204,6 +246,8 @@ function renderResults(videos) {
     const button = item.querySelector(".add");
     const status = item.querySelector(".result-status");
     button.addEventListener("click", () => addToKey(video, button, status));
+    const save = item.querySelector(".download");
+    save.addEventListener("click", () => download(video, save, status));
     list.append(item);
   }
 }
@@ -234,7 +278,18 @@ async function search(event) {
 }
 
 async function init() {
-  if (!isSupported(window)) return show("unsupported");
+  $("search-form").addEventListener("submit", search);
+  if (!isSupported(window)) {
+    // Phones, Firefox, Safari: no key access, downloads only.
+    $("use-key-button").hidden = true;
+    $("key-unsupported").hidden = false;
+    return useWithoutKey();
+  }
+  for (const link of document.querySelectorAll(".no-key")) link.addEventListener("click", useWithoutKey);
+  $("use-key-button").addEventListener("click", async () => {
+    downloadOnly = false;
+    await safeRefresh();
+  });
   $("pick-button").addEventListener("click", choose);
   $("repick-button").addEventListener("click", choose);
   $("change-button").addEventListener("click", choose);
@@ -245,7 +300,6 @@ async function init() {
       await safeRefresh();
     }
   });
-  $("search-form").addEventListener("submit", search);
   try {
     key = await loadKey();
   } catch {

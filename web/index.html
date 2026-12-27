@@ -11,29 +11,32 @@
   <main>
     <h1>Musique sur ma clé USB</h1>
 
-    <section id="unsupported" hidden>
-      <p class="big">Cette page ne fonctionne qu'avec <strong>Google Chrome</strong> ou <strong>Microsoft Edge</strong>.</p>
-      <p>Ouvrez cette page avec Google Chrome.</p>
-    </section>
-
     <section id="pick" hidden>
       <p class="big">Branchez votre clé USB, puis cliquez ici.</p>
       <button type="button" class="primary huge" id="pick-button">🔌 Choisir ma clé USB</button>
       <p class="hint">Dans la fenêtre qui s'ouvre, cliquez sur votre clé USB, puis sur « Sélectionner le dossier ». Chrome vous demandera ensuite d'autoriser l'accès : cliquez sur « Modifier les fichiers ».</p>
+      <button type="button" class="link no-key">Je n'ai pas de clé USB : télécharger les chansons sur cet ordinateur</button>
     </section>
 
     <section id="permission" hidden>
       <p class="big">Vérifiez que votre clé USB est bien branchée.</p>
       <button type="button" class="primary huge" id="grant-button">🔓 Autoriser l'accès à ma clé</button>
       <button type="button" class="secondary" id="repick-button">Choisir une autre clé</button>
+      <button type="button" class="link no-key">Je n'ai pas ma clé USB : télécharger les chansons sur cet ordinateur</button>
     </section>
 
     <p id="key-error" class="error" role="alert" hidden></p>
 
     <div id="app" hidden>
-      <section class="key-bar">
+      <section class="key-bar" id="key-ready">
         <p>🔌 Ma clé USB : <strong>prête ✔</strong></p>
         <button type="button" class="secondary" id="change-button">Changer de clé</button>
+      </section>
+
+      <section class="key-bar download-bar" id="key-none" hidden>
+        <p>⬇ Sans clé USB : les chansons sont enregistrées dans le dossier <strong>Téléchargements</strong>.</p>
+        <button type="button" class="secondary" id="use-key-button">🔌 Choisir ma clé USB</button>
+        <p id="key-unsupported" class="hint" hidden>Pour mettre les chansons directement sur une clé USB, ouvrez cette page avec Google Chrome sur un ordinateur.</p>
       </section>
 
       <section class="search">
@@ -48,7 +51,7 @@
         <ul id="results" class="results"></ul>
       </section>
 
-      <section class="songs">
+      <section class="songs" id="songs-section">
         <h2 id="songs-title">Sur ma clé</h2>
         <p id="songs-empty" hidden>Il n'y a pas encore de chanson sur la clé.</p>
         <ul id="songs" class="song-list"></ul>
@@ -72,7 +75,10 @@
       <div class="result-body">
         <p class="result-title"></p>
         <p class="result-meta"></p>
-        <button type="button" class="primary add">➕ Mettre sur la clé</button>
+        <div class="result-actions">
+          <button type="button" class="primary add">➕ Mettre sur la clé</button>
+          <button type="button" class="secondary download">⬇ Télécharger le MP3</button>
+        </div>
         <p class="result-status" role="status"></p>
       </div>
     </li>
